@@ -1,0 +1,507 @@
+import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Coins, TrendingUp, Calculator, BarChart3, History, Info, Globe, Edit, ArrowRight, ArrowLeft, ArrowUp } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useToast } from "@/hooks/use-toast";
+
+const GRAMS_PER_TROY_OZ = 31.1035;
+
+type ConversionMode = 'goldToCurrency' | 'currencyToGold';
+type PriceSource = 'current' | 'manual';
+
+interface GoldPriceData {
+  price: number;
+  currency: string;
+  timestamp: string;
+  source: string;
+}
+
+interface ExchangeRateData {
+  base: string;
+  rates: Record<string, number>;
+  timestamp: string;
+  source: string;
+  warning?: string;
+}
+
+interface HistoricalData {
+  "24h": number;
+  "1w": number;
+  "1m": number;
+  "1y": number;
+}
+
+export default function Home() {
+  const { toast } = useToast();
+  const [conversionMode, setConversionMode] = useState<ConversionMode>('goldToCurrency');
+  const [priceSource, setPriceSource] = useState<PriceSource>('current');
+  const [goldPrice, setGoldPrice] = useState<number>(2048.50);
+  const [goldAmount, setGoldAmount] = useState<string>('1.5');
+  const [goldUnit, setGoldUnit] = useState<'oz' | 'g'>('oz');
+  const [currencyAmount, setCurrencyAmount] = useState<string>('3000');
+  const [selectedCurrency, setSelectedCurrency] = useState<string>('USD');
+
+  // Fetch current gold price
+  const { data: goldPriceData, isLoading: isLoadingGoldPrice, error: goldPriceError } = useQuery<GoldPriceData>({
+    queryKey: ['/api/gold-price'],
+    refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes
+  });
+
+  // Fetch exchange rates
+  const { data: exchangeRateData, isLoading: isLoadingExchangeRates } = useQuery<ExchangeRateData>({
+    queryKey: ['/api/exchange-rates'],
+    refetchInterval: 15 * 60 * 1000, // Refetch every 15 minutes
+  });
+
+  // Fetch historical prices
+  const { data: historicalData } = useQuery<HistoricalData>({
+    queryKey: ['/api/historical-prices'],
+    refetchInterval: 60 * 60 * 1000, // Refetch every hour
+  });
+
+  // Update gold price when API data is fetched
+  useEffect(() => {
+    if (goldPriceData && priceSource === 'current') {
+      setGoldPrice(goldPriceData.price);
+    }
+  }, [goldPriceData, priceSource]);
+
+  // Show error toast if gold price fetch fails
+  useEffect(() => {
+    if (goldPriceError) {
+      toast({
+        variant: "destructive",
+        title: "Failed to fetch gold price",
+        description: "Please try manual entry or check your internet connection.",
+      });
+    }
+  }, [goldPriceError, toast]);
+
+  const getExchangeRate = (currency: string): number => {
+    if (!exchangeRateData || currency === 'USD') return 1;
+    return exchangeRateData.rates[currency] || 1;
+  };
+
+  const calculateGoldToCurrency = () => {
+    const amount = parseFloat(goldAmount) || 0;
+    let goldInOz = amount;
+    
+    if (goldUnit === 'g') {
+      goldInOz = amount / GRAMS_PER_TROY_OZ;
+    }
+    
+    const usdValue = goldInOz * goldPrice;
+    const exchangeRate = getExchangeRate(selectedCurrency);
+    const finalValue = usdValue * exchangeRate;
+    
+    return {
+      value: finalValue,
+      goldInOz,
+      usdValue,
+      exchangeRate,
+    };
+  };
+
+  const calculateCurrencyToGold = () => {
+    const amount = parseFloat(currencyAmount) || 0;
+    const exchangeRate = getExchangeRate(selectedCurrency);
+    const usdValue = amount / exchangeRate;
+    const goldInOz = usdValue / goldPrice;
+    
+    return {
+      value: goldInOz,
+      goldInGrams: goldInOz * GRAMS_PER_TROY_OZ,
+      usdValue,
+      exchangeRate,
+    };
+  };
+
+  const result = conversionMode === 'goldToCurrency' ? calculateGoldToCurrency() : calculateCurrencyToGold();
+
+  const setQuickAmount = (amount: number) => {
+    if (conversionMode === 'goldToCurrency') {
+      setGoldAmount(amount.toString());
+    } else {
+      setCurrencyAmount((amount * 1000).toString());
+    }
+  };
+
+  const formatCurrency = (value: number, currency: string = 'USD') => {
+    const symbols: Record<string, string> = {
+      'USD': '$',
+      'EUR': '€',
+      'GBP': '£',
+      'JPY': '¥',
+      'CAD': 'C$',
+      'AUD': 'A$',
+    };
+    
+    const symbol = symbols[currency] || '$';
+    return `${symbol}${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  };
+
+  const formatPercentage = (current: number, previous: number) => {
+    const change = ((current - previous) / previous) * 100;
+    return {
+      value: Math.abs(change).toFixed(2),
+      isPositive: change > 0,
+    };
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-slate-200">
+        <div className="max-w-4xl mx-auto px-4 py-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-lg flex items-center justify-center">
+                <Coins className="text-white text-lg" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900">Gold Calculator</h1>
+                <p className="text-sm text-slate-600">Convert between gold weight and currency values</p>
+              </div>
+            </div>
+            <div className="text-right">
+              <p className="text-sm text-slate-600">Current Gold Price</p>
+              {isLoadingGoldPrice ? (
+                <div className="w-24 h-6 bg-slate-200 animate-pulse rounded"></div>
+              ) : (
+                <>
+                  <p className="text-lg font-semibold text-slate-900">
+                    {formatCurrency(goldPrice)}/oz
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    {goldPriceData ? `Updated ${new Date(goldPriceData.timestamp).toLocaleTimeString()} ago` : 'Manual entry'}
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-4xl mx-auto px-4 py-8">
+        {/* Gold Price Input */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <TrendingUp className="text-blue-600 mr-2" />
+              Gold Price Source
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <Label className="text-sm font-medium text-slate-700 mb-2">Price Source</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant={priceSource === 'current' ? 'default' : 'outline'}
+                    onClick={() => setPriceSource('current')}
+                    className="flex items-center justify-center"
+                    disabled={isLoadingGoldPrice}
+                  >
+                    <Globe className="mr-2 h-4 w-4" />
+                    Current Price
+                  </Button>
+                  <Button
+                    variant={priceSource === 'manual' ? 'default' : 'outline'}
+                    onClick={() => setPriceSource('manual')}
+                    className="flex items-center justify-center"
+                  >
+                    <Edit className="mr-2 h-4 w-4" />
+                    Manual Entry
+                  </Button>
+                </div>
+              </div>
+              
+              <div className="flex-1">
+                <Label htmlFor="goldPrice" className="text-sm font-medium text-slate-700 mb-2">
+                  Gold Price (USD/Troy Oz)
+                </Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
+                  <Input
+                    id="goldPrice"
+                    type="number"
+                    value={goldPrice}
+                    onChange={(e) => setGoldPrice(parseFloat(e.target.value) || 0)}
+                    className="pl-8 text-lg font-medium"
+                    placeholder="2,048.50"
+                    disabled={priceSource === 'current'}
+                  />
+                </div>
+              </div>
+            </div>
+            
+            {exchangeRateData?.warning && (
+              <Alert className="mt-4">
+                <Info className="h-4 w-4" />
+                <AlertDescription>{exchangeRateData.warning}</AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Conversion Mode Toggle */}
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="flex items-center">
+              <Calculator className="text-blue-600 mr-2" />
+              Conversion Mode
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Button
+                variant={conversionMode === 'goldToCurrency' ? 'default' : 'outline'}
+                onClick={() => setConversionMode('goldToCurrency')}
+                className="p-4 h-auto flex-col items-start text-left"
+              >
+                <div className="flex items-center justify-between w-full mb-2">
+                  <h3 className="font-semibold">Gold → Currency</h3>
+                  <ArrowRight className="h-4 w-4" />
+                </div>
+                <p className="text-sm opacity-70">Enter gold amount, get currency value</p>
+              </Button>
+              
+              <Button
+                variant={conversionMode === 'currencyToGold' ? 'default' : 'outline'}
+                onClick={() => setConversionMode('currencyToGold')}
+                className="p-4 h-auto flex-col items-start text-left"
+              >
+                <div className="flex items-center justify-between w-full mb-2">
+                  <h3 className="font-semibold">Currency → Gold</h3>
+                  <ArrowLeft className="h-4 w-4" />
+                </div>
+                <p className="text-sm opacity-70">Enter currency amount, get gold quantity</p>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Input Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <Calculator className="text-green-600 mr-2" />
+                Input
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {conversionMode === 'goldToCurrency' ? (
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="goldAmount" className="text-sm font-medium text-slate-700 mb-2">
+                      Gold Amount
+                    </Label>
+                    <div className="flex">
+                      <Input
+                        id="goldAmount"
+                        type="number"
+                        value={goldAmount}
+                        onChange={(e) => setGoldAmount(e.target.value)}
+                        className="rounded-r-none text-lg font-medium"
+                        placeholder="1.5"
+                        step="0.001"
+                      />
+                      <Select value={goldUnit} onValueChange={(value: 'oz' | 'g') => setGoldUnit(value)}>
+                        <SelectTrigger className="w-32 rounded-l-none border-l-0">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="oz">Troy Oz</SelectItem>
+                          <SelectItem value="g">Grams</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="currencyAmount" className="text-sm font-medium text-slate-700 mb-2">
+                      Currency Amount
+                    </Label>
+                    <div className="flex">
+                      <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                        <SelectTrigger className="w-32 rounded-r-none">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="USD">USD $</SelectItem>
+                          <SelectItem value="EUR">EUR €</SelectItem>
+                          <SelectItem value="GBP">GBP £</SelectItem>
+                          <SelectItem value="JPY">JPY ¥</SelectItem>
+                          <SelectItem value="CAD">CAD $</SelectItem>
+                          <SelectItem value="AUD">AUD $</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        id="currencyAmount"
+                        type="number"
+                        value={currencyAmount}
+                        onChange={(e) => setCurrencyAmount(e.target.value)}
+                        className="rounded-l-none border-l-0 text-lg font-medium"
+                        placeholder="3,000.00"
+                        step="0.01"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Quick Amount Buttons */}
+              <div className="mt-4">
+                <p className="text-sm font-medium text-slate-700 mb-2">Quick amounts:</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {[0.5, 1, 5, 10].map((amount) => (
+                    <Button
+                      key={amount}
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setQuickAmount(amount)}
+                      className="text-sm"
+                    >
+                      {amount}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Result Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <BarChart3 className="text-blue-600 mr-2" />
+                Result
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {/* Result Display */}
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6 mb-4">
+                <div className="text-center">
+                  <p className="text-sm text-slate-600 mb-1">Converted Value</p>
+                  {conversionMode === 'goldToCurrency' ? (
+                    <>
+                      <p className="text-3xl font-bold text-slate-900">
+                        {formatCurrency(result.value, selectedCurrency)}
+                      </p>
+                      <p className="text-sm text-slate-500 mt-1">{selectedCurrency}</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-3xl font-bold text-slate-900">
+                        {result.value.toFixed(4)}
+                      </p>
+                      <p className="text-sm text-slate-500 mt-1">Troy Oz</p>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Breakdown */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                  <span className="text-sm text-slate-600">Gold Amount:</span>
+                  <span className="font-medium text-slate-900">
+                    {conversionMode === 'goldToCurrency' 
+                      ? `${goldAmount} ${goldUnit === 'oz' ? 'Troy Oz' : 'Grams'}`
+                      : `${result.value.toFixed(4)} Troy Oz (${(result as any).goldInGrams?.toFixed(2)} g)`
+                    }
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                  <span className="text-sm text-slate-600">Price per Troy Oz:</span>
+                  <span className="font-medium text-slate-900">{formatCurrency(goldPrice)}</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                  <span className="text-sm text-slate-600">Exchange Rate:</span>
+                  <span className="font-medium text-slate-900">
+                    {isLoadingExchangeRates ? 'Loading...' : `${result.exchangeRate.toFixed(4)} ${selectedCurrency}`}
+                  </span>
+                </div>
+                <div className="flex justify-between items-center py-2">
+                  <span className="text-sm font-medium text-slate-700">Total Value:</span>
+                  <span className="font-bold text-lg text-green-600">
+                    {conversionMode === 'goldToCurrency' 
+                      ? formatCurrency(result.value, selectedCurrency)
+                      : `${result.value.toFixed(4)} Troy Oz`
+                    }
+                  </span>
+                </div>
+              </div>
+
+              {/* Additional Info */}
+              <Alert className="mt-4 bg-amber-50 border-amber-200">
+                <Info className="h-4 w-4 text-amber-600" />
+                <AlertDescription className="text-amber-800">
+                  <p className="font-medium">Market Information</p>
+                  <p className="text-xs mt-1">
+                    Prices are based on current market rates and may fluctuate. This calculator is for informational purposes only.
+                  </p>
+                </AlertDescription>
+              </Alert>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Historical Data */}
+        {historicalData && (
+          <Card className="mt-6">
+            <CardHeader>
+              <CardTitle className="flex items-center">
+                <History className="text-purple-600 mr-2" />
+                Recent Price History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {Object.entries(historicalData).map(([period, price]) => {
+                  const change = formatPercentage(goldPrice, price);
+                  return (
+                    <div key={period} className="text-center p-3 bg-slate-50 rounded-lg">
+                      <p className="text-xs text-slate-600 mb-1">
+                        {period === '24h' ? '24h ago' : period === '1w' ? '1 week ago' : period === '1m' ? '1 month ago' : '1 year ago'}
+                      </p>
+                      <p className="font-semibold text-slate-900">{formatCurrency(price)}</p>
+                      <p className={`text-xs flex items-center justify-center ${change.isPositive ? 'text-green-600' : 'text-red-600'}`}>
+                        <ArrowUp className={`mr-1 h-3 w-3 ${change.isPositive ? '' : 'rotate-180'}`} />
+                        {change.isPositive ? '+' : '-'}{change.value}%
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )}
+      </main>
+
+      {/* Footer */}
+      <footer className="bg-white border-t border-slate-200 mt-12">
+        <div className="max-w-4xl mx-auto px-4 py-6">
+          <div className="flex flex-col md:flex-row justify-between items-center">
+            <div className="text-sm text-slate-600 mb-4 md:mb-0">
+              <p>Data provided by <span className="font-medium">Gold Price API</span> • Updated every 5 minutes</p>
+            </div>
+            <div className="flex items-center space-x-4 text-sm text-slate-500">
+              <a href="#" className="hover:text-slate-700 transition-colors">About</a>
+              <a href="#" className="hover:text-slate-700 transition-colors">API</a>
+              <a href="#" className="hover:text-slate-700 transition-colors">Contact</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  );
+}
