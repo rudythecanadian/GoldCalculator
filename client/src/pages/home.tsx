@@ -133,16 +133,20 @@ export default function Home() {
 
   const formatCurrency = (value: number, currency: string = 'USD') => {
     const symbols: Record<string, string> = {
-      'USD': '$',
-      'EUR': '€',
-      'GBP': '£',
-      'JPY': '¥',
-      'CAD': 'C$',
-      'AUD': 'A$',
+      'USD': '$', 'EUR': '€', 'GBP': '£', 'JPY': '¥', 'CAD': 'C$', 'AUD': 'A$',
+      'CHF': 'CHF ', 'CNY': '¥', 'INR': '₹', 'KRW': '₩', 'SGD': 'S$', 'HKD': 'HK$',
+      'NZD': 'NZ$', 'SEK': 'SEK ', 'NOK': 'NOK ', 'DKK': 'DKK ', 'PLN': 'PLN ',
+      'CZK': 'CZK ', 'HUF': 'HUF ', 'RON': 'RON ', 'BGN': 'BGN ', 'HRK': 'HRK ',
+      'RUB': '₽', 'TRY': '₺', 'BRL': 'R$', 'MXN': 'MX$', 'ARS': 'AR$', 'CLP': 'CL$',
+      'COP': 'CO$', 'PEN': 'PEN ', 'ZAR': 'ZAR ', 'EGP': 'EGP ', 'NGN': '₦',
+      'MAD': 'MAD ', 'THB': '฿', 'MYR': 'MYR ', 'IDR': 'IDR ', 'PHP': '₱',
+      'VND': '₫', 'AED': 'AED ', 'SAR': 'SAR ', 'QAR': 'QAR ', 'KWD': 'KWD ',
+      'BHD': 'BHD ', 'OMR': 'OMR ', 'JOD': 'JOD ', 'LBP': 'LBP ', 'ILS': '₪'
     };
     
-    const symbol = symbols[currency] || '$';
-    return `${symbol}${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const symbol = symbols[currency] || `${currency} `;
+    const decimals = ['JPY', 'KRW', 'VND', 'IDR'].includes(currency) ? 0 : 2;
+    return `${symbol}${value.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
   };
 
   const formatPercentage = (current: number, previous: number) => {
@@ -338,6 +342,48 @@ export default function Home() {
                         <SelectItem value="JPY">JPY - Japanese Yen ¥</SelectItem>
                         <SelectItem value="CAD">CAD - Canadian Dollar $</SelectItem>
                         <SelectItem value="AUD">AUD - Australian Dollar $</SelectItem>
+                        <SelectItem value="CHF">CHF - Swiss Franc</SelectItem>
+                        <SelectItem value="CNY">CNY - Chinese Yuan ¥</SelectItem>
+                        <SelectItem value="INR">INR - Indian Rupee ₹</SelectItem>
+                        <SelectItem value="KRW">KRW - South Korean Won ₩</SelectItem>
+                        <SelectItem value="SGD">SGD - Singapore Dollar $</SelectItem>
+                        <SelectItem value="HKD">HKD - Hong Kong Dollar $</SelectItem>
+                        <SelectItem value="NZD">NZD - New Zealand Dollar $</SelectItem>
+                        <SelectItem value="SEK">SEK - Swedish Krona</SelectItem>
+                        <SelectItem value="NOK">NOK - Norwegian Krone</SelectItem>
+                        <SelectItem value="DKK">DKK - Danish Krone</SelectItem>
+                        <SelectItem value="PLN">PLN - Polish Złoty</SelectItem>
+                        <SelectItem value="CZK">CZK - Czech Koruna</SelectItem>
+                        <SelectItem value="HUF">HUF - Hungarian Forint</SelectItem>
+                        <SelectItem value="RON">RON - Romanian Leu</SelectItem>
+                        <SelectItem value="BGN">BGN - Bulgarian Lev</SelectItem>
+                        <SelectItem value="HRK">HRK - Croatian Kuna</SelectItem>
+                        <SelectItem value="RUB">RUB - Russian Ruble ₽</SelectItem>
+                        <SelectItem value="TRY">TRY - Turkish Lira ₺</SelectItem>
+                        <SelectItem value="BRL">BRL - Brazilian Real R$</SelectItem>
+                        <SelectItem value="MXN">MXN - Mexican Peso $</SelectItem>
+                        <SelectItem value="ARS">ARS - Argentine Peso $</SelectItem>
+                        <SelectItem value="CLP">CLP - Chilean Peso $</SelectItem>
+                        <SelectItem value="COP">COP - Colombian Peso $</SelectItem>
+                        <SelectItem value="PEN">PEN - Peruvian Sol</SelectItem>
+                        <SelectItem value="ZAR">ZAR - South African Rand</SelectItem>
+                        <SelectItem value="EGP">EGP - Egyptian Pound</SelectItem>
+                        <SelectItem value="NGN">NGN - Nigerian Naira ₦</SelectItem>
+                        <SelectItem value="MAD">MAD - Moroccan Dirham</SelectItem>
+                        <SelectItem value="THB">THB - Thai Baht ฿</SelectItem>
+                        <SelectItem value="MYR">MYR - Malaysian Ringgit</SelectItem>
+                        <SelectItem value="IDR">IDR - Indonesian Rupiah</SelectItem>
+                        <SelectItem value="PHP">PHP - Philippine Peso ₱</SelectItem>
+                        <SelectItem value="VND">VND - Vietnamese Dong ₫</SelectItem>
+                        <SelectItem value="AED">AED - UAE Dirham</SelectItem>
+                        <SelectItem value="SAR">SAR - Saudi Riyal</SelectItem>
+                        <SelectItem value="QAR">QAR - Qatari Riyal</SelectItem>
+                        <SelectItem value="KWD">KWD - Kuwaiti Dinar</SelectItem>
+                        <SelectItem value="BHD">BHD - Bahraini Dinar</SelectItem>
+                        <SelectItem value="OMR">OMR - Omani Rial</SelectItem>
+                        <SelectItem value="JOD">JOD - Jordanian Dinar</SelectItem>
+                        <SelectItem value="LBP">LBP - Lebanese Pound</SelectItem>
+                        <SelectItem value="ILS">ILS - Israeli Shekel ₪</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -360,6 +406,48 @@ export default function Home() {
                           <SelectItem value="JPY">JPY ¥</SelectItem>
                           <SelectItem value="CAD">CAD $</SelectItem>
                           <SelectItem value="AUD">AUD $</SelectItem>
+                          <SelectItem value="CHF">CHF</SelectItem>
+                          <SelectItem value="CNY">CNY ¥</SelectItem>
+                          <SelectItem value="INR">INR ₹</SelectItem>
+                          <SelectItem value="KRW">KRW ₩</SelectItem>
+                          <SelectItem value="SGD">SGD $</SelectItem>
+                          <SelectItem value="HKD">HKD $</SelectItem>
+                          <SelectItem value="NZD">NZD $</SelectItem>
+                          <SelectItem value="SEK">SEK</SelectItem>
+                          <SelectItem value="NOK">NOK</SelectItem>
+                          <SelectItem value="DKK">DKK</SelectItem>
+                          <SelectItem value="PLN">PLN</SelectItem>
+                          <SelectItem value="CZK">CZK</SelectItem>
+                          <SelectItem value="HUF">HUF</SelectItem>
+                          <SelectItem value="RON">RON</SelectItem>
+                          <SelectItem value="BGN">BGN</SelectItem>
+                          <SelectItem value="HRK">HRK</SelectItem>
+                          <SelectItem value="RUB">RUB ₽</SelectItem>
+                          <SelectItem value="TRY">TRY ₺</SelectItem>
+                          <SelectItem value="BRL">BRL R$</SelectItem>
+                          <SelectItem value="MXN">MXN $</SelectItem>
+                          <SelectItem value="ARS">ARS $</SelectItem>
+                          <SelectItem value="CLP">CLP $</SelectItem>
+                          <SelectItem value="COP">COP $</SelectItem>
+                          <SelectItem value="PEN">PEN</SelectItem>
+                          <SelectItem value="ZAR">ZAR</SelectItem>
+                          <SelectItem value="EGP">EGP</SelectItem>
+                          <SelectItem value="NGN">NGN ₦</SelectItem>
+                          <SelectItem value="MAD">MAD</SelectItem>
+                          <SelectItem value="THB">THB ฿</SelectItem>
+                          <SelectItem value="MYR">MYR</SelectItem>
+                          <SelectItem value="IDR">IDR</SelectItem>
+                          <SelectItem value="PHP">PHP ₱</SelectItem>
+                          <SelectItem value="VND">VND ₫</SelectItem>
+                          <SelectItem value="AED">AED</SelectItem>
+                          <SelectItem value="SAR">SAR</SelectItem>
+                          <SelectItem value="QAR">QAR</SelectItem>
+                          <SelectItem value="KWD">KWD</SelectItem>
+                          <SelectItem value="BHD">BHD</SelectItem>
+                          <SelectItem value="OMR">OMR</SelectItem>
+                          <SelectItem value="JOD">JOD</SelectItem>
+                          <SelectItem value="LBP">LBP</SelectItem>
+                          <SelectItem value="ILS">ILS ₪</SelectItem>
                         </SelectContent>
                       </Select>
                       <Input
