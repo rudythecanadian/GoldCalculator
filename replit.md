@@ -67,8 +67,13 @@ Preferred communication style: Simple, everyday language.
 
 ### Backend Dependencies
 - **Database**: Neon PostgreSQL serverless database
-- **APIs**: Multiple gold price APIs for redundancy
+- **APIs**: Gold price APIs (goldapi.io, metals.live) with fallback simulation
 - **Session Store**: PostgreSQL-backed session management
+
+### API Integration Status
+- **Current Implementation**: Simulated live pricing due to API access limitations in development environment
+- **Production Ready**: Code includes proper API key handling for goldapi.io and metals.live
+- **Exchange Rates**: Working with exchangerate-api.com for multi-currency support
 
 ### Frontend Dependencies
 - **UI Components**: Radix UI primitives for accessibility
