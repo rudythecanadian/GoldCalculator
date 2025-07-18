@@ -43,6 +43,7 @@ export default function Home() {
   const [goldPrice, setGoldPrice] = useState<number>(2048.50);
   const [goldAmount, setGoldAmount] = useState<string>('1.5');
   const [goldUnit, setGoldUnit] = useState<'oz' | 'g'>('oz');
+  const [goldPurity, setGoldPurity] = useState<string>('100');
   const [currencyAmount, setCurrencyAmount] = useState<string>('3000');
   const [selectedCurrency, setSelectedCurrency] = useState<string>('USD');
 
@@ -89,35 +90,48 @@ export default function Home() {
 
   const calculateGoldToCurrency = () => {
     const amount = parseFloat(goldAmount) || 0;
+    const purity = parseFloat(goldPurity) || 100;
     let goldInOz = amount;
     
     if (goldUnit === 'g') {
       goldInOz = amount / GRAMS_PER_TROY_OZ;
     }
     
-    const usdValue = goldInOz * goldPrice;
+    // Apply purity percentage to get actual pure gold content
+    const pureGoldInOz = goldInOz * (purity / 100);
+    
+    const usdValue = pureGoldInOz * goldPrice;
     const exchangeRate = getExchangeRate(selectedCurrency);
     const finalValue = usdValue * exchangeRate;
     
     return {
       value: finalValue,
       goldInOz,
+      pureGoldInOz,
       usdValue,
       exchangeRate,
+      purity,
     };
   };
 
   const calculateCurrencyToGold = () => {
     const amount = parseFloat(currencyAmount) || 0;
+    const purity = parseFloat(goldPurity) || 100;
     const exchangeRate = getExchangeRate(selectedCurrency);
     const usdValue = amount / exchangeRate;
-    const goldInOz = usdValue / goldPrice;
+    const pureGoldInOz = usdValue / goldPrice;
+    
+    // Calculate raw gold needed to get this amount of pure gold
+    const rawGoldInOz = pureGoldInOz / (purity / 100);
     
     return {
-      value: goldInOz,
-      goldInGrams: goldInOz * GRAMS_PER_TROY_OZ,
+      value: rawGoldInOz,
+      pureGoldInOz,
+      goldInGrams: rawGoldInOz * GRAMS_PER_TROY_OZ,
+      pureGoldInGrams: pureGoldInOz * GRAMS_PER_TROY_OZ,
       usdValue,
       exchangeRate,
+      purity,
     };
   };
 
@@ -328,6 +342,30 @@ export default function Home() {
                     </div>
                   </div>
                   <div>
+                    <Label htmlFor="goldPurity" className="text-sm font-medium text-slate-700 mb-2">
+                      Gold Purity (%)
+                    </Label>
+                    <div className="flex">
+                      <Input
+                        id="goldPurity"
+                        type="number"
+                        value={goldPurity}
+                        onChange={(e) => setGoldPurity(e.target.value)}
+                        className="rounded-r-none text-lg font-medium"
+                        placeholder="100"
+                        min="1"
+                        max="100"
+                        step="0.1"
+                      />
+                      <div className="bg-slate-100 border border-l-0 rounded-r-md px-3 flex items-center text-sm text-slate-600 border-input">
+                        %
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Pure gold = 100%, 24k = 100%, 22k = 91.7%, 18k = 75%, 14k = 58.3%
+                    </p>
+                  </div>
+                  <div>
                     <Label className="text-sm font-medium text-slate-700 mb-2">
                       Convert to Currency
                     </Label>
@@ -461,6 +499,30 @@ export default function Home() {
                       />
                     </div>
                   </div>
+                  <div>
+                    <Label htmlFor="goldPurityCurrency" className="text-sm font-medium text-slate-700 mb-2">
+                      Gold Purity (%)
+                    </Label>
+                    <div className="flex">
+                      <Input
+                        id="goldPurityCurrency"
+                        type="number"
+                        value={goldPurity}
+                        onChange={(e) => setGoldPurity(e.target.value)}
+                        className="rounded-r-none text-lg font-medium"
+                        placeholder="100"
+                        min="1"
+                        max="100"
+                        step="0.1"
+                      />
+                      <div className="bg-slate-100 border border-l-0 rounded-r-md px-3 flex items-center text-sm text-slate-600 border-input">
+                        %
+                      </div>
+                    </div>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Shows amount of raw gold needed at this purity level
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -477,6 +539,29 @@ export default function Home() {
                       className="text-sm"
                     >
                       {amount}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Quick Purity Buttons */}
+              <div className="mt-4">
+                <p className="text-sm font-medium text-slate-700 mb-2">Common purity levels:</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {[
+                    { label: "24k", value: "100" },
+                    { label: "22k", value: "91.7" },
+                    { label: "18k", value: "75" },
+                    { label: "14k", value: "58.3" }
+                  ].map((purity) => (
+                    <Button
+                      key={purity.value}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setGoldPurity(purity.value)}
+                      className={`text-sm ${goldPurity === purity.value ? 'bg-yellow-100 border-yellow-400' : ''}`}
+                    >
+                      {purity.label}
                     </Button>
                   ))}
                 </div>
@@ -518,22 +603,50 @@ export default function Home() {
               {/* Breakdown */}
               <div className="space-y-3">
                 <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                  <span className="text-sm text-slate-600">Gold Amount:</span>
-                  <span className="font-medium text-slate-900">
-                    {conversionMode === 'goldToCurrency' 
-                      ? `${goldAmount} ${goldUnit === 'oz' ? 'Troy Oz' : 'Grams'}`
-                      : `${result.value.toFixed(4)} Troy Oz (${(result as any).goldInGrams?.toFixed(2)} g)`
-                    }
-                  </span>
+                  <span className="text-sm text-slate-600">Gold Purity:</span>
+                  <span className="font-medium text-slate-900">{goldPurity}%</span>
                 </div>
+                
+                {conversionMode === 'goldToCurrency' ? (
+                  <>
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                      <span className="text-sm text-slate-600">Raw Gold Amount:</span>
+                      <span className="font-medium text-slate-900">
+                        {goldAmount} {goldUnit === 'oz' ? 'Troy Oz' : 'Grams'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                      <span className="text-sm text-slate-600">Pure Gold Content:</span>
+                      <span className="font-medium text-green-700">
+                        {(result as any).pureGoldInOz?.toFixed(4)} Troy Oz ({((result as any).pureGoldInOz * GRAMS_PER_TROY_OZ)?.toFixed(2)} g)
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                      <span className="text-sm text-slate-600">Raw Gold Needed:</span>
+                      <span className="font-medium text-slate-900">
+                        {result.value.toFixed(4)} Troy Oz ({(result as any).goldInGrams?.toFixed(2)} g)
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                      <span className="text-sm text-slate-600">Pure Gold Content:</span>
+                      <span className="font-medium text-green-700">
+                        {(result as any).pureGoldInOz?.toFixed(4)} Troy Oz ({(result as any).pureGoldInGrams?.toFixed(2)} g)
+                      </span>
+                    </div>
+                  </>
+                )}
+                
                 <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                  <span className="text-sm text-slate-600">Price per Troy Oz:</span>
+                  <span className="text-sm text-slate-600">Price per Troy Oz (Pure):</span>
                   <span className="font-medium text-slate-900">{formatCurrency(goldPrice)}</span>
                 </div>
                 <div className="flex justify-between items-center py-2 border-b border-slate-100">
                   <span className="text-sm text-slate-600">Exchange Rate:</span>
                   <span className="font-medium text-slate-900">
-                    {isLoadingExchangeRates ? 'Loading...' : `${result.exchangeRate.toFixed(4)} ${selectedCurrency}`}
+                    {isLoadingExchangeRates ? 'Loading...' : `1 USD = ${result.exchangeRate.toFixed(4)} ${selectedCurrency}`}
                   </span>
                 </div>
                 <div className="flex justify-between items-center py-2">
@@ -541,7 +654,7 @@ export default function Home() {
                   <span className="font-bold text-lg text-green-600">
                     {conversionMode === 'goldToCurrency' 
                       ? formatCurrency(result.value, selectedCurrency)
-                      : `${result.value.toFixed(4)} Troy Oz`
+                      : formatCurrency((result as any).usdValue || 0, 'USD')
                     }
                   </span>
                 </div>
