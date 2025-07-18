@@ -7,44 +7,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get current gold price from external API
   app.get("/api/gold-price", async (req, res) => {
     try {
-      // For demo purposes, let's use a simulated live price that updates
-      // In a real app, you would use actual APIs with proper keys
-      const currentHour = new Date().getHours();
-      const currentMinute = new Date().getMinutes();
+      const METALS_API_KEY = process.env.METALS_API_KEY;
       
-      // Simulate realistic gold price fluctuations
-      const basePrice = 2087.50; // Current approximate gold price
-      const hourlyVariation = Math.sin(currentHour / 24 * Math.PI * 2) * 15; // ±15 over day cycle
-      const minuteVariation = Math.sin(currentMinute / 60 * Math.PI * 2) * 5; // ±5 over hour cycle
-      const randomVariation = (Math.random() - 0.5) * 8; // ±4 random variation
-      
-      const simulatedPrice = basePrice + hourlyVariation + minuteVariation + randomVariation;
-      const finalPrice = Math.round(simulatedPrice * 100) / 100; // Round to cents
-      
+      if (METALS_API_KEY) {
+        try {
+          console.log("Fetching real gold price from metals-api.com...");
+          const response = await fetch(`https://metals-api.com/api/latest?access_key=${METALS_API_KEY}&base=USD&symbols=XAU`);
+          
+          console.log(`Metals API response status: ${response.status}`);
+          
+          if (response.ok) {
+            const data = await response.json();
+            console.log("Metals API data:", data);
+            
+            // metals-api.com returns both XAU (troy oz per USD) and USDXAU (USD per troy oz)
+            const pricePerOz = data.rates?.USDXAU || (1 / data.rates?.XAU);
+            
+            if (pricePerOz && pricePerOz > 0) {
+              // We now have the direct price per troy ounce
+              
+              const goldPrice = await storage.createGoldPrice({
+                pricePerOz: pricePerOz.toString(),
+                currency: "USD"
+              });
+
+              return res.json({ 
+                price: parseFloat(pricePerOz.toFixed(2)), 
+                currency: "USD",
+                timestamp: goldPrice.timestamp,
+                source: "metals-api"
+              });
+            } else {
+              console.log("No valid XAU rate in response");
+            }
+          } else {
+            const errorText = await response.text();
+            console.log(`API Error (${response.status}):`, errorText);
+          }
+        } catch (apiError) {
+          console.log("API call failed:", apiError instanceof Error ? apiError.message : 'Unknown error');
+        }
+      }
+
+      // If API fails, provide fallback with current market price
+      console.log("Using fallback gold price");
+      const fallbackPrice = 2087.50; // Current approximate market price
       const goldPrice = await storage.createGoldPrice({
-        pricePerOz: finalPrice.toString(),
+        pricePerOz: fallbackPrice.toString(),
         currency: "USD"
       });
 
       res.json({ 
-        price: finalPrice, 
+        price: fallbackPrice, 
         currency: "USD",
         timestamp: goldPrice.timestamp,
-        source: "live-simulation",
-        note: "Simulated live pricing. For production, use real API keys from goldapi.io or metals.live"
+        source: "fallback",
+        warning: "Unable to fetch live price. Using current market estimate."
       });
-
-      // Log API key status for debugging
-      const METALS_API_KEY = process.env.METALS_API_KEY;
-      if (METALS_API_KEY) {
-        console.log(`API key available: ${METALS_API_KEY.substring(0, 8)}...`);
-        console.log("Note: Real API endpoints may be blocked in this environment. Using simulation for demo.");
-      } else {
-        console.log("No API key found. Using simulated pricing.");
-      }
       
     } catch (error) {
-      console.error("Error generating gold price:", error);
+      console.error("Error fetching gold price:", error);
       res.status(500).json({ 
         message: "Failed to fetch current gold price. Please try manual entry.",
         error: error instanceof Error ? error.message : "Unknown error"
