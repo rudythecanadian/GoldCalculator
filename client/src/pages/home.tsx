@@ -323,6 +323,24 @@ export default function Home() {
                       </Select>
                     </div>
                   </div>
+                  <div>
+                    <Label className="text-sm font-medium text-slate-700 mb-2">
+                      Convert to Currency
+                    </Label>
+                    <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="USD">USD - US Dollar $</SelectItem>
+                        <SelectItem value="EUR">EUR - Euro €</SelectItem>
+                        <SelectItem value="GBP">GBP - British Pound £</SelectItem>
+                        <SelectItem value="JPY">JPY - Japanese Yen ¥</SelectItem>
+                        <SelectItem value="CAD">CAD - Canadian Dollar $</SelectItem>
+                        <SelectItem value="AUD">AUD - Australian Dollar $</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-4">
