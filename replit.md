@@ -2,7 +2,7 @@
 
 ## Overview
 
-This is a full-stack web application for calculating gold prices and currency conversions. The application provides real-time gold price data with support for multiple currencies and unit conversions between troy ounces and grams. It features a modern React frontend with a Node.js/Express backend, utilizing PostgreSQL for data persistence.
+This is a full-stack web application for calculating gold prices and currency conversions that has been converted into a native iPhone application using Ionic Capacitor. The application provides real-time gold price data with support for multiple currencies, unit conversions between troy ounces and grams, and gold purity calculations. It features a modern React frontend with a Node.js/Express backend, utilizing PostgreSQL for data persistence, and includes native mobile features like haptic feedback and device detection.
 
 ## User Preferences
 
@@ -100,3 +100,30 @@ Preferred communication style: Simple, everyday language.
 - `npm run db:push`: Database schema deployment
 
 The application is designed for easy deployment on platforms like Replit, with built-in support for development banners and runtime error overlays in development mode.
+
+## iOS App Conversion (Latest Update)
+
+### Mobile App Features
+- **Ionic Capacitor Integration**: Web app converted to native iOS application
+- **Haptic Feedback**: Tactile feedback on button interactions and quick selections
+- **Native Detection**: App displays "Native App" indicator when running on device
+- **Status Bar Management**: Optimized iOS status bar styling and behavior
+- **Splash Screen**: Configured native splash screen for professional app launch
+- **Device Information**: Access to device capabilities and platform detection
+
+### Mobile Architecture
+- **Capacitor Configuration**: `capacitor.config.ts` with iOS-specific settings
+- **Mobile Hooks**: `use-capacitor.ts` provides device integration utilities
+- **Native Plugins**: StatusBar, SplashScreen, Haptics, and Device plugins
+- **Build Process**: React app builds to `dist/public` and syncs to iOS project
+
+### Development Workflow
+1. **Build**: `npm run build` - Builds React app for production
+2. **Sync**: `npx cap sync ios` - Syncs web assets to native iOS project
+3. **Open**: `npx cap open ios` - Opens project in Xcode for testing/deployment
+
+### App Store Ready
+- **App ID**: `com.goldcalculator.app`
+- **App Name**: "Gold Calculator"
+- **Native Performance**: Full native iOS experience with web technology
+- **All Features**: Complete gold calculation functionality works natively

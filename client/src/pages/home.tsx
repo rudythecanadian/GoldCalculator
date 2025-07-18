@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Coins, TrendingUp, Calculator, BarChart3, History, Info, Globe, Edit, ArrowRight, ArrowLeft, ArrowUp } from "lucide-react";
+import { Coins, TrendingUp, Calculator, BarChart3, History, Info, Globe, Edit, ArrowRight, ArrowLeft, ArrowUp, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
+import { useCapacitor } from "@/hooks/use-capacitor";
 
 const GRAMS_PER_TROY_OZ = 31.1035;
 
@@ -38,6 +39,7 @@ interface HistoricalData {
 
 export default function Home() {
   const { toast } = useToast();
+  const { isNative, deviceInfo, triggerSuccessHaptic, triggerErrorHaptic } = useCapacitor();
   const [conversionMode, setConversionMode] = useState<ConversionMode>('goldToCurrency');
   const [priceSource, setPriceSource] = useState<PriceSource>('current');
   const [goldPrice, setGoldPrice] = useState<number>(2048.50);
@@ -143,6 +145,7 @@ export default function Home() {
     } else {
       setCurrencyAmount((amount * 1000).toString());
     }
+    triggerSuccessHaptic();
   };
 
   const formatCurrency = (value: number, currency: string = 'USD') => {
@@ -187,7 +190,15 @@ export default function Home() {
               </div>
             </div>
             <div className="text-right">
-              <p className="text-sm text-slate-600">Current Gold Price</p>
+              <div className="flex items-center justify-end gap-2 mb-1">
+                <p className="text-sm text-slate-600">Current Gold Price</p>
+                {isNative && (
+                  <div className="flex items-center gap-1 bg-blue-100 px-2 py-1 rounded-full">
+                    <Smartphone className="h-3 w-3 text-blue-600" />
+                    <span className="text-xs text-blue-600 font-medium">Native App</span>
+                  </div>
+                )}
+              </div>
               {isLoadingGoldPrice ? (
                 <div className="w-24 h-6 bg-slate-200 animate-pulse rounded"></div>
               ) : (
@@ -558,7 +569,10 @@ export default function Home() {
                       key={purity.value}
                       variant="outline"
                       size="sm"
-                      onClick={() => setGoldPurity(purity.value)}
+                      onClick={() => {
+                        setGoldPurity(purity.value);
+                        triggerSuccessHaptic();
+                      }}
                       className={`text-sm ${goldPurity === purity.value ? 'bg-yellow-100 border-yellow-400' : ''}`}
                     >
                       {purity.label}
