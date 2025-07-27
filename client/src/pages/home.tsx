@@ -43,6 +43,7 @@ export default function Home() {
   const [conversionMode, setConversionMode] = useState<ConversionMode>('goldToCurrency');
   const [priceSource, setPriceSource] = useState<PriceSource>('current');
   const [goldPrice, setGoldPrice] = useState<number>(2048.50);
+  const [goldPriceInput, setGoldPriceInput] = useState<string>('2048.50');
   const [goldAmount, setGoldAmount] = useState<string>('1.5');
   const [goldUnit, setGoldUnit] = useState<'oz' | 'g'>('oz');
   const [goldPurity, setGoldPurity] = useState<string>('100');
@@ -71,6 +72,7 @@ export default function Home() {
   useEffect(() => {
     if (goldPriceData && priceSource === 'current') {
       setGoldPrice(goldPriceData.price);
+      setGoldPriceInput(goldPriceData.price.toString());
     }
   }, [goldPriceData, priceSource]);
 
@@ -138,6 +140,109 @@ export default function Home() {
   };
 
   const result = conversionMode === 'goldToCurrency' ? calculateGoldToCurrency() : calculateCurrencyToGold();
+
+  // Safe math evaluation function
+  const evaluateExpression = (expression: string): number | null => {
+    try {
+      // Remove spaces and validate the expression contains only safe characters
+      const cleanExpr = expression.replace(/\s/g, '');
+      
+      // Only allow numbers, decimal points, and basic operators
+      if (!/^[0-9+\-*/.()]+$/.test(cleanExpr)) {
+        return null;
+      }
+      
+      // Prevent dangerous patterns
+      if (cleanExpr.includes('..') || cleanExpr.includes('//')) {
+        return null;
+      }
+      
+      // Use Function constructor for safe evaluation (more secure than eval)
+      const result = new Function('return ' + cleanExpr)();
+      
+      return typeof result === 'number' && isFinite(result) ? result : null;
+    } catch {
+      return null;
+    }
+  };
+
+  const handleGoldAmountChange = (value: string) => {
+    setGoldAmount(value);
+    
+    // Try to evaluate as math expression on blur or when it looks like a complete expression
+    if (value.includes('+') || value.includes('-') || value.includes('*') || value.includes('/')) {
+      const evaluated = evaluateExpression(value);
+      if (evaluated !== null) {
+        // Show the calculated result in a subtle way
+        toast({
+          title: "Math Result",
+          description: `${value} = ${evaluated}`,
+          duration: 2000,
+        });
+      }
+    }
+  };
+
+  const handleCurrencyAmountChange = (value: string) => {
+    setCurrencyAmount(value);
+    
+    // Try to evaluate as math expression
+    if (value.includes('+') || value.includes('-') || value.includes('*') || value.includes('/')) {
+      const evaluated = evaluateExpression(value);
+      if (evaluated !== null) {
+        toast({
+          title: "Math Result",
+          description: `${value} = ${evaluated.toFixed(2)}`,
+          duration: 2000,
+        });
+      }
+    }
+  };
+
+  const handleGoldPriceChange = (value: string) => {
+    setGoldPriceInput(value);
+    
+    // Try to evaluate as math expression for manual entry
+    if (priceSource === 'manual' && (value.includes('+') || value.includes('-') || value.includes('*') || value.includes('/'))) {
+      const evaluated = evaluateExpression(value);
+      if (evaluated !== null) {
+        toast({
+          title: "Math Result",
+          description: `${value} = $${evaluated.toFixed(2)}`,
+          duration: 2000,
+        });
+      }
+    }
+    
+    // Try to parse as number for immediate updates
+    const numValue = parseFloat(value);
+    if (!isNaN(numValue)) {
+      setGoldPrice(numValue);
+    }
+  };
+
+  const handleGoldPriceBlur = (value: string) => {
+    if (priceSource === 'manual') {
+      const evaluated = evaluateExpression(value);
+      if (evaluated !== null) {
+        setGoldPrice(evaluated);
+        setGoldPriceInput(evaluated.toString());
+        triggerSuccessHaptic();
+      }
+    }
+  };
+
+  const handleInputBlur = (inputType: 'gold' | 'currency', value: string) => {
+    const evaluated = evaluateExpression(value);
+    if (evaluated !== null) {
+      if (inputType === 'gold') {
+        setGoldAmount(evaluated.toString());
+      } else {
+        setCurrencyAmount(evaluated.toString());
+      }
+      triggerSuccessHaptic();
+    }
+  };
 
   const setQuickAmount = (amount: number) => {
     if (conversionMode === 'goldToCurrency') {
@@ -254,15 +359,21 @@ export default function Home() {
                 <Label htmlFor="goldPrice" className="text-sm font-medium text-slate-700 mb-2">
                   Gold Price (USD/Troy Oz)
                 </Label>
+                {priceSource === 'manual' && (
+                  <p className="text-xs text-slate-500 mb-2">
+                    Enter number or math expression (e.g., 3350, 3000+350, 3400-50)
+                  </p>
+                )}
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500">$</span>
                   <Input
                     id="goldPrice"
-                    type="number"
-                    value={goldPrice}
-                    onChange={(e) => setGoldPrice(parseFloat(e.target.value) || 0)}
+                    type="text"
+                    value={goldPriceInput}
+                    onChange={(e) => handleGoldPriceChange(e.target.value)}
+                    onBlur={(e) => handleGoldPriceBlur(e.target.value)}
                     className="pl-8 text-lg font-medium"
-                    placeholder="2,048.50"
+                    placeholder="2048.50 or 2000+48.50"
                     disabled={priceSource === 'current'}
                   />
                 </div>
@@ -331,15 +442,18 @@ export default function Home() {
                     <Label htmlFor="goldAmount" className="text-sm font-medium text-slate-700 mb-2">
                       Gold Amount
                     </Label>
+                    <p className="text-xs text-slate-500 mb-2">
+                      Enter number or math expression (e.g., 1.5, 1+0.5, 2*0.75)
+                    </p>
                     <div className="flex">
                       <Input
                         id="goldAmount"
-                        type="number"
+                        type="text"
                         value={goldAmount}
-                        onChange={(e) => setGoldAmount(e.target.value)}
+                        onChange={(e) => handleGoldAmountChange(e.target.value)}
+                        onBlur={(e) => handleInputBlur('gold', e.target.value)}
                         className="rounded-r-none text-lg font-medium"
-                        placeholder="1.5"
-                        step="0.001"
+                        placeholder="1.5 or 1+0.5"
                       />
                       <Select value={goldUnit} onValueChange={(value: 'oz' | 'g') => setGoldUnit(value)}>
                         <SelectTrigger className="w-32 rounded-l-none border-l-0">
@@ -443,6 +557,9 @@ export default function Home() {
                     <Label htmlFor="currencyAmount" className="text-sm font-medium text-slate-700 mb-2">
                       Currency Amount
                     </Label>
+                    <p className="text-xs text-slate-500 mb-2">
+                      Enter number or math expression (e.g., 3000, 2500+500, 1000*3)
+                    </p>
                     <div className="flex">
                       <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
                         <SelectTrigger className="w-32 rounded-r-none">
@@ -501,12 +618,12 @@ export default function Home() {
                       </Select>
                       <Input
                         id="currencyAmount"
-                        type="number"
+                        type="text"
                         value={currencyAmount}
-                        onChange={(e) => setCurrencyAmount(e.target.value)}
+                        onChange={(e) => handleCurrencyAmountChange(e.target.value)}
+                        onBlur={(e) => handleInputBlur('currency', e.target.value)}
                         className="rounded-l-none border-l-0 text-lg font-medium"
-                        placeholder="3,000.00"
-                        step="0.01"
+                        placeholder="3000 or 2500+500"
                       />
                     </div>
                   </div>
