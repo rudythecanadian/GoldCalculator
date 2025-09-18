@@ -44,9 +44,9 @@ export default function Home() {
   const [priceSource, setPriceSource] = useState<PriceSource>('current');
   const [goldPrice, setGoldPrice] = useState<number>(2048.50);
   const [goldPriceInput, setGoldPriceInput] = useState<string>('2048.50');
-  const [goldAmount, setGoldAmount] = useState<string>('1.5');
-  const [goldUnit, setGoldUnit] = useState<'oz' | 'g'>('oz');
-  const [goldPurity, setGoldPurity] = useState<string>('100');
+  const [goldAmount, setGoldAmount] = useState<string>('1');
+  const [goldUnit, setGoldUnit] = useState<'oz' | 'g'>('g');
+  const [goldPurity, setGoldPurity] = useState<string>('80');
   const [currencyAmount, setCurrencyAmount] = useState<string>('3000');
   const [selectedCurrency, setSelectedCurrency] = useState<string>('USD');
 
