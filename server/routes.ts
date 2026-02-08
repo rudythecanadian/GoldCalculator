@@ -157,22 +157,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Historical gold prices endpoint
   app.get("/api/historical-prices", async (req, res) => {
     try {
-      // This would typically fetch from historical data API
-      // For now, return calculated historical data based on current price
+      const METALS_API_KEY = process.env.METALS_API_KEY;
+
+      if (METALS_API_KEY) {
+        const now = new Date();
+        const dates = {
+          "24h": new Date(now.getTime() - 24 * 60 * 60 * 1000),
+          "1w": new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+          "1m": new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000),
+          "1y": new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000),
+          "2y": new Date(now.getTime() - 2 * 365 * 24 * 60 * 60 * 1000),
+          "3y": new Date(now.getTime() - 3 * 365 * 24 * 60 * 60 * 1000),
+          "5y": new Date(now.getTime() - 5 * 365 * 24 * 60 * 60 * 1000),
+        };
+
+        const formatDate = (d: Date) => d.toISOString().split("T")[0];
+
+        const results = await Promise.all(
+          Object.entries(dates).map(async ([period, date]) => {
+            try {
+              const resp = await fetch(
+                `https://metals-api.com/api/${formatDate(date)}?access_key=${METALS_API_KEY}&base=USD&symbols=XAU`
+              );
+              if (resp.ok) {
+                const data = await resp.json();
+                const price = data.rates?.USDXAU || (1 / data.rates?.XAU);
+                if (price && price > 0) {
+                  return [period, parseFloat(price.toFixed(2))] as const;
+                }
+              }
+            } catch (e) {
+              console.log(`Failed to fetch historical price for ${period}:`, e);
+            }
+            return [period, null] as const;
+          })
+        );
+
+        const historicalData: Record<string, number> = {};
+        for (const [period, price] of results) {
+          if (price !== null) {
+            historicalData[period] = price;
+          }
+        }
+
+        if (Object.keys(historicalData).length > 0) {
+          return res.json(historicalData);
+        }
+      }
+
+      // Fallback to estimated data
       const latestPrice = await storage.getLatestGoldPrice();
       const basePrice = latestPrice ? parseFloat(latestPrice.pricePerOz) : 2048.50;
-      
-      const historicalData = {
-        "24h": basePrice * 0.9935, // -0.65%
-        "1w": basePrice * 0.9853,  // -1.47%
-        "1m": basePrice * 0.9700,  // -3.00%
-        "1y": basePrice * 0.9354   // -6.46%
-      };
 
-      res.json(historicalData);
+      res.json({
+        "24h": basePrice * 0.9935,
+        "1w": basePrice * 0.9853,
+        "1m": basePrice * 0.9700,
+        "1y": basePrice * 0.9354,
+        "2y": basePrice * 0.8700,
+        "3y": basePrice * 0.7800,
+        "5y": basePrice * 0.6200,
+      });
     } catch (error) {
       console.error("Error fetching historical prices:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         message: "Failed to fetch historical prices",
         error: error instanceof Error ? error.message : "Unknown error"
       });

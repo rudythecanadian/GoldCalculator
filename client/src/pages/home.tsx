@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Coins, TrendingUp, Calculator, BarChart3, History, Info, Globe, Edit, ArrowRight, ArrowLeft, ArrowUp, Smartphone } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Coins, TrendingUp, Calculator, BarChart3, History, Info, Globe, Edit, ArrowRight, ArrowLeft, ArrowUp, Smartphone, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -35,10 +36,14 @@ interface HistoricalData {
   "1w": number;
   "1m": number;
   "1y": number;
+  "2y": number;
+  "3y": number;
+  "5y": number;
 }
 
 export default function Home() {
   const { toast } = useToast();
+  const { theme, setTheme } = useTheme();
   const { isNative, deviceInfo, triggerSuccessHaptic, triggerErrorHaptic } = useCapacitor();
   const [conversionMode, setConversionMode] = useState<ConversionMode>('goldToCurrency');
   const [priceSource, setPriceSource] = useState<PriceSource>('current');
@@ -280,9 +285,9 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans">
+    <div className="min-h-screen bg-slate-50 dark:bg-gray-950 font-sans">
       {/* Header */}
-      <header className="bg-white shadow-sm border-b border-slate-200">
+      <header className="bg-white dark:bg-gray-900 shadow-sm border-b border-slate-200 dark:border-gray-800">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
@@ -290,32 +295,44 @@ export default function Home() {
                 <Coins className="text-white text-lg" />
               </div>
               <div>
-                <h1 className="text-2xl font-bold text-slate-900">Gold Calculator</h1>
-                <p className="text-sm text-slate-600">Convert between gold weight and currency values</p>
+                <h1 className="text-2xl font-bold text-slate-900 dark:text-gray-100">Gold Calculator</h1>
+                <p className="text-sm text-slate-600 dark:text-gray-400 dark:text-gray-400">Convert between gold weight and currency values</p>
               </div>
             </div>
+            <div className="flex items-center gap-3">
+              <Button
+                variant="outline"
+                size="icon"
+                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                className="rounded-full"
+              >
+                <Sun className="h-4 w-4 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0" />
+                <Moon className="absolute h-4 w-4 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100" />
+                <span className="sr-only">Toggle theme</span>
+              </Button>
             <div className="text-right">
               <div className="flex items-center justify-end gap-2 mb-1">
-                <p className="text-sm text-slate-600">Current Gold Price</p>
+                <p className="text-sm text-slate-600 dark:text-gray-400 dark:text-gray-400">Current Gold Price</p>
                 {isNative && (
-                  <div className="flex items-center gap-1 bg-blue-100 px-2 py-1 rounded-full">
-                    <Smartphone className="h-3 w-3 text-blue-600" />
-                    <span className="text-xs text-blue-600 font-medium">Native App</span>
+                  <div className="flex items-center gap-1 bg-amber-100 dark:bg-amber-900 px-2 py-1 rounded-full">
+                    <Smartphone className="h-3 w-3 text-amber-600 dark:text-amber-400" />
+                    <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">Native App</span>
                   </div>
                 )}
               </div>
               {isLoadingGoldPrice ? (
-                <div className="w-24 h-6 bg-slate-200 animate-pulse rounded"></div>
+                <div className="w-24 h-6 bg-slate-200 dark:bg-gray-700 animate-pulse rounded"></div>
               ) : (
                 <>
-                  <p className="text-lg font-semibold text-slate-900">
+                  <p className="text-lg font-semibold text-slate-900 dark:text-gray-100">
                     {formatCurrency(goldPrice)}/oz
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-gray-500">
                     {goldPriceData ? `Updated ${new Date(goldPriceData.timestamp).toLocaleTimeString()} ago` : 'Manual entry'}
                   </p>
                 </>
               )}
+            </div>
             </div>
           </div>
         </div>
@@ -326,14 +343,14 @@ export default function Home() {
         <Card className="mb-6">
           <CardHeader>
             <CardTitle className="flex items-center">
-              <TrendingUp className="text-blue-600 mr-2" />
+              <TrendingUp className="text-amber-600 dark:text-amber-400 mr-2" />
               Gold Price Source
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
-                <Label className="text-sm font-medium text-slate-700 mb-2">Price Source</Label>
+                <Label className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">Price Source</Label>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
                     variant={priceSource === 'current' ? 'default' : 'outline'}
@@ -356,11 +373,11 @@ export default function Home() {
               </div>
               
               <div className="flex-1">
-                <Label htmlFor="goldPrice" className="text-sm font-medium text-slate-700 mb-2">
+                <Label htmlFor="goldPrice" className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                   Gold Price (USD/Troy Oz)
                 </Label>
                 {priceSource === 'manual' && (
-                  <p className="text-xs text-slate-500 mb-2">
+                  <p className="text-xs text-slate-500 dark:text-gray-500 mb-2">
                     Enter number or math expression (e.g., 3350, 3000+350, 3400-50)
                   </p>
                 )}
@@ -393,7 +410,7 @@ export default function Home() {
         <Card className="mb-6">
           <CardHeader>
             <CardTitle className="flex items-center">
-              <Calculator className="text-blue-600 mr-2" />
+              <Calculator className="text-amber-600 dark:text-amber-400 mr-2" />
               Conversion Mode
             </CardTitle>
           </CardHeader>
@@ -431,7 +448,7 @@ export default function Home() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <Calculator className="text-green-600 mr-2" />
+                <Calculator className="text-amber-600 dark:text-amber-400 mr-2" />
                 Input
               </CardTitle>
             </CardHeader>
@@ -439,10 +456,10 @@ export default function Home() {
               {conversionMode === 'goldToCurrency' ? (
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="goldAmount" className="text-sm font-medium text-slate-700 mb-2">
+                    <Label htmlFor="goldAmount" className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                       Gold Amount
                     </Label>
-                    <p className="text-xs text-slate-500 mb-2">
+                    <p className="text-xs text-slate-500 dark:text-gray-500 mb-2">
                       Enter number or math expression (e.g., 1.5, 1+0.5, 2*0.75)
                     </p>
                     <div className="flex">
@@ -467,7 +484,7 @@ export default function Home() {
                     </div>
                   </div>
                   <div>
-                    <Label htmlFor="goldPurity" className="text-sm font-medium text-slate-700 mb-2">
+                    <Label htmlFor="goldPurity" className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                       Gold Purity (%)
                     </Label>
                     <div className="flex">
@@ -482,16 +499,16 @@ export default function Home() {
                         max="100"
                         step="0.1"
                       />
-                      <div className="bg-slate-100 border border-l-0 rounded-r-md px-3 flex items-center text-sm text-slate-600 border-input">
+                      <div className="bg-slate-100 dark:bg-gray-800 border border-l-0 rounded-r-md px-3 flex items-center text-sm text-slate-600 dark:text-gray-400 dark:text-gray-400 border-input">
                         %
                       </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-slate-500 dark:text-gray-500 mt-1">
                       Pure gold = 100%, 24k = 100%, 22k = 91.7%, 18k = 75%, 14k = 58.3%
                     </p>
                   </div>
                   <div>
-                    <Label className="text-sm font-medium text-slate-700 mb-2">
+                    <Label className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                       Convert to Currency
                     </Label>
                     <Select value={selectedCurrency} onValueChange={setSelectedCurrency}>
@@ -554,10 +571,10 @@ export default function Home() {
               ) : (
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="currencyAmount" className="text-sm font-medium text-slate-700 mb-2">
+                    <Label htmlFor="currencyAmount" className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                       Currency Amount
                     </Label>
-                    <p className="text-xs text-slate-500 mb-2">
+                    <p className="text-xs text-slate-500 dark:text-gray-500 mb-2">
                       Enter number or math expression (e.g., 3000, 2500+500, 1000*3)
                     </p>
                     <div className="flex">
@@ -628,7 +645,7 @@ export default function Home() {
                     </div>
                   </div>
                   <div>
-                    <Label htmlFor="goldPurityCurrency" className="text-sm font-medium text-slate-700 mb-2">
+                    <Label htmlFor="goldPurityCurrency" className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">
                       Gold Purity (%)
                     </Label>
                     <div className="flex">
@@ -643,11 +660,11 @@ export default function Home() {
                         max="100"
                         step="0.1"
                       />
-                      <div className="bg-slate-100 border border-l-0 rounded-r-md px-3 flex items-center text-sm text-slate-600 border-input">
+                      <div className="bg-slate-100 dark:bg-gray-800 border border-l-0 rounded-r-md px-3 flex items-center text-sm text-slate-600 dark:text-gray-400 dark:text-gray-400 border-input">
                         %
                       </div>
                     </div>
-                    <p className="text-xs text-slate-500 mt-1">
+                    <p className="text-xs text-slate-500 dark:text-gray-500 mt-1">
                       Shows amount of raw gold needed at this purity level
                     </p>
                   </div>
@@ -656,7 +673,7 @@ export default function Home() {
 
               {/* Quick Amount Buttons */}
               <div className="mt-4">
-                <p className="text-sm font-medium text-slate-700 mb-2">Quick amounts:</p>
+                <p className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">Quick amounts:</p>
                 <div className="grid grid-cols-4 gap-2">
                   {[0.5, 1, 5, 10].map((amount) => (
                     <Button
@@ -674,7 +691,7 @@ export default function Home() {
 
               {/* Quick Purity Buttons */}
               <div className="mt-4">
-                <p className="text-sm font-medium text-slate-700 mb-2">Common purity levels:</p>
+                <p className="text-sm font-medium text-slate-700 dark:text-gray-300 mb-2">Common purity levels:</p>
                 <div className="grid grid-cols-4 gap-2">
                   {[
                     { label: "24k", value: "100" },
@@ -690,7 +707,7 @@ export default function Home() {
                         setGoldPurity(purity.value);
                         triggerSuccessHaptic();
                       }}
-                      className={`text-sm ${goldPurity === purity.value ? 'bg-yellow-100 border-yellow-400' : ''}`}
+                      className={`text-sm ${goldPurity === purity.value ? 'bg-amber-100 border-amber-400 dark:bg-amber-900 dark:border-amber-600' : ''}`}
                     >
                       {purity.label}
                     </Button>
@@ -704,28 +721,28 @@ export default function Home() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center">
-                <BarChart3 className="text-blue-600 mr-2" />
+                <BarChart3 className="text-amber-600 dark:text-amber-400 mr-2" />
                 Result
               </CardTitle>
             </CardHeader>
             <CardContent>
               {/* Result Display */}
-              <div className="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-xl p-6 mb-4">
+              <div className="bg-gradient-to-br from-amber-50 to-yellow-50 dark:from-amber-950 dark:to-yellow-950 rounded-xl p-6 mb-4">
                 <div className="text-center">
-                  <p className="text-sm text-slate-600 mb-1">Converted Value</p>
+                  <p className="text-sm text-slate-600 dark:text-gray-400 dark:text-gray-400 mb-1">Converted Value</p>
                   {conversionMode === 'goldToCurrency' ? (
                     <>
-                      <p className="text-3xl font-bold text-slate-900">
+                      <p className="text-3xl font-bold text-slate-900 dark:text-gray-100">
                         {formatCurrency(result.value, selectedCurrency)}
                       </p>
-                      <p className="text-sm text-slate-500 mt-1">{selectedCurrency}</p>
+                      <p className="text-sm text-slate-500 dark:text-gray-500 mt-1">{selectedCurrency}</p>
                     </>
                   ) : (
                     <>
-                      <p className="text-3xl font-bold text-slate-900">
+                      <p className="text-3xl font-bold text-slate-900 dark:text-gray-100">
                         {result.value.toFixed(4)}
                       </p>
-                      <p className="text-sm text-slate-500 mt-1">Troy Oz</p>
+                      <p className="text-sm text-slate-500 dark:text-gray-500 mt-1">Troy Oz</p>
                     </>
                   )}
                 </div>
@@ -733,50 +750,50 @@ export default function Home() {
 
               {/* Breakdown */}
               <div className="space-y-3">
-                <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                  <span className="text-sm text-slate-600">Gold Purity:</span>
-                  <span className="font-medium text-slate-900">{goldPurity}%</span>
+                <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-gray-800">
+                  <span className="text-sm text-slate-600 dark:text-gray-400">Gold Purity:</span>
+                  <span className="font-medium text-slate-900 dark:text-gray-100">{goldPurity}%</span>
                 </div>
                 
                 {conversionMode === 'goldToCurrency' ? (
                   <>
-                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                      <span className="text-sm text-slate-600">Raw Gold Amount:</span>
-                      <span className="font-medium text-slate-900">
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-gray-800">
+                      <span className="text-sm text-slate-600 dark:text-gray-400">Raw Gold Amount:</span>
+                      <span className="font-medium text-slate-900 dark:text-gray-100">
                         {goldAmount} {goldUnit === 'oz' ? 'Troy Oz' : 'Grams'}
                       </span>
                     </div>
-                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                      <span className="text-sm text-slate-600">Pure Gold Content:</span>
-                      <span className="font-medium text-green-700">
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-gray-800">
+                      <span className="text-sm text-slate-600 dark:text-gray-400">Pure Gold Content:</span>
+                      <span className="font-medium text-green-700 dark:text-green-400">
                         {(result as any).pureGoldInOz?.toFixed(4)} Troy Oz ({((result as any).pureGoldInOz * GRAMS_PER_TROY_OZ)?.toFixed(2)} g)
                       </span>
                     </div>
                   </>
                 ) : (
                   <>
-                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                      <span className="text-sm text-slate-600">Raw Gold Needed:</span>
-                      <span className="font-medium text-slate-900">
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-gray-800">
+                      <span className="text-sm text-slate-600 dark:text-gray-400">Raw Gold Needed:</span>
+                      <span className="font-medium text-slate-900 dark:text-gray-100">
                         {result.value.toFixed(4)} Troy Oz ({(result as any).goldInGrams?.toFixed(2)} g)
                       </span>
                     </div>
-                    <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                      <span className="text-sm text-slate-600">Pure Gold Content:</span>
-                      <span className="font-medium text-green-700">
+                    <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-gray-800">
+                      <span className="text-sm text-slate-600 dark:text-gray-400">Pure Gold Content:</span>
+                      <span className="font-medium text-green-700 dark:text-green-400">
                         {(result as any).pureGoldInOz?.toFixed(4)} Troy Oz ({(result as any).pureGoldInGrams?.toFixed(2)} g)
                       </span>
                     </div>
                   </>
                 )}
                 
-                <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                  <span className="text-sm text-slate-600">Price per Troy Oz (Pure):</span>
-                  <span className="font-medium text-slate-900">{formatCurrency(goldPrice)}</span>
+                <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-gray-800">
+                  <span className="text-sm text-slate-600 dark:text-gray-400">Price per Troy Oz (Pure):</span>
+                  <span className="font-medium text-slate-900 dark:text-gray-100">{formatCurrency(goldPrice)}</span>
                 </div>
-                <div className="flex justify-between items-center py-2 border-b border-slate-100">
-                  <span className="text-sm text-slate-600">Exchange Rate:</span>
-                  <span className="font-medium text-slate-900">
+                <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-gray-800">
+                  <span className="text-sm text-slate-600 dark:text-gray-400">Exchange Rate:</span>
+                  <span className="font-medium text-slate-900 dark:text-gray-100">
                     {isLoadingExchangeRates ? 'Loading...' : `1 USD = ${result.exchangeRate.toFixed(4)} ${selectedCurrency}`}
                   </span>
                 </div>
@@ -792,9 +809,9 @@ export default function Home() {
               </div>
 
               {/* Additional Info */}
-              <Alert className="mt-4 bg-amber-50 border-amber-200">
-                <Info className="h-4 w-4 text-amber-600" />
-                <AlertDescription className="text-amber-800">
+              <Alert className="mt-4 bg-amber-50 dark:bg-amber-950 border-amber-200 dark:border-amber-800">
+                <Info className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+                <AlertDescription className="text-amber-800 dark:text-amber-200">
                   <p className="font-medium">Market Information</p>
                   <p className="text-xs mt-1">
                     Prices are based on current market rates and may fluctuate. This calculator is for informational purposes only.
@@ -810,20 +827,20 @@ export default function Home() {
           <Card className="mt-6">
             <CardHeader>
               <CardTitle className="flex items-center">
-                <History className="text-purple-600 mr-2" />
+                <History className="text-amber-600 dark:text-amber-400 mr-2" />
                 Recent Price History
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4">
                 {Object.entries(historicalData).map(([period, price]) => {
                   const change = formatPercentage(goldPrice, price);
                   return (
-                    <div key={period} className="text-center p-3 bg-slate-50 rounded-lg">
-                      <p className="text-xs text-slate-600 mb-1">
-                        {period === '24h' ? '24h ago' : period === '1w' ? '1 week ago' : period === '1m' ? '1 month ago' : '1 year ago'}
+                    <div key={period} className="text-center p-3 bg-slate-50 dark:bg-gray-800 rounded-lg">
+                      <p className="text-xs text-slate-600 dark:text-gray-400 mb-1">
+                        {period === '24h' ? '24h ago' : period === '1w' ? '1 week ago' : period === '1m' ? '1 month ago' : period === '1y' ? '1 year ago' : period === '2y' ? '2 years ago' : period === '3y' ? '3 years ago' : '5 years ago'}
                       </p>
-                      <p className="font-semibold text-slate-900">{formatCurrency(price)}</p>
+                      <p className="font-semibold text-slate-900 dark:text-gray-100">{formatCurrency(price)}</p>
                       <p className={`text-xs flex items-center justify-center ${change.isPositive ? 'text-green-600' : 'text-red-600'}`}>
                         <ArrowUp className={`mr-1 h-3 w-3 ${change.isPositive ? '' : 'rotate-180'}`} />
                         {change.isPositive ? '+' : '-'}{change.value}%
@@ -838,16 +855,16 @@ export default function Home() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-12">
+      <footer className="bg-white dark:bg-gray-900 border-t border-slate-200 dark:border-gray-800 mt-12">
         <div className="max-w-4xl mx-auto px-4 py-6">
           <div className="flex flex-col md:flex-row justify-between items-center">
-            <div className="text-sm text-slate-600 mb-4 md:mb-0">
+            <div className="text-sm text-slate-600 dark:text-gray-400 mb-4 md:mb-0">
               <p>Data provided by <span className="font-medium">Gold Price API</span> • Updated every 5 minutes</p>
             </div>
-            <div className="flex items-center space-x-4 text-sm text-slate-500">
-              <a href="#" className="hover:text-slate-700 transition-colors">About</a>
-              <a href="#" className="hover:text-slate-700 transition-colors">API</a>
-              <a href="#" className="hover:text-slate-700 transition-colors">Contact</a>
+            <div className="flex items-center space-x-4 text-sm text-slate-500 dark:text-gray-500">
+              <a href="#" className="hover:text-slate-700 dark:hover:text-gray-300 transition-colors">About</a>
+              <a href="#" className="hover:text-slate-700 dark:hover:text-gray-300 transition-colors">API</a>
+              <a href="#" className="hover:text-slate-700 dark:hover:text-gray-300 transition-colors">Contact</a>
             </div>
           </div>
         </div>
